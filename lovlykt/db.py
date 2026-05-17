@@ -12,13 +12,20 @@ from lovlykt.models import ParsedDocument
 
 def connect(database_url: str) -> psycopg.Connection:
     conn = psycopg.connect(database_url, row_factory=dict_row)
-    register_vector(conn)
+    try:
+        register_vector(conn)
+    except psycopg.ProgrammingError:
+        # First run: the vector extension may not exist until init_db() creates it.
+        pass
     return conn
 
 
 def init_db(conn: psycopg.Connection) -> None:
     with conn.cursor() as cur:
         cur.execute("CREATE EXTENSION IF NOT EXISTS vector")
+    conn.commit()
+    register_vector(conn)
+    with conn.cursor() as cur:
         cur.execute(
             """
             CREATE TABLE IF NOT EXISTS ingestion_runs (
@@ -39,7 +46,7 @@ def init_db(conn: psycopg.Connection) -> None:
             CREATE TABLE IF NOT EXISTS documents (
                 id BIGSERIAL PRIMARY KEY,
                 source_file TEXT NOT NULL UNIQUE,
-                dok_id TEXT NOT NULL UNIQUE,
+                dok_id TEXT NOT NULL,
                 ref_id TEXT NOT NULL,
                 title TEXT NOT NULL,
                 short_title TEXT NOT NULL DEFAULT '',
@@ -54,6 +61,7 @@ def init_db(conn: psycopg.Connection) -> None:
             )
             """
         )
+        cur.execute("ALTER TABLE documents DROP CONSTRAINT IF EXISTS documents_dok_id_key")
         cur.execute(
             """
             CREATE TABLE IF NOT EXISTS legal_articles (
@@ -68,20 +76,16 @@ def init_db(conn: psycopg.Connection) -> None:
                 plain_text TEXT NOT NULL DEFAULT '',
                 amendment_notes TEXT NOT NULL DEFAULT '',
                 html TEXT NOT NULL DEFAULT '',
-                search_text TEXT GENERATED ALWAYS AS (
-                    coalesce(heading, '') || ' ' ||
-                    coalesce(array_to_string(heading_path, ' '), '') || ' ' ||
-                    coalesce(plain_text, '') || ' ' ||
-                    coalesce(amendment_notes, '')
-                ) STORED,
-                search_vector tsvector GENERATED ALWAYS AS (
-                    to_tsvector('norwegian', search_text)
-                ) STORED,
+                search_text TEXT NOT NULL DEFAULT '',
+                search_vector tsvector NOT NULL DEFAULT ''::tsvector,
                 embedding vector(1536),
-                updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-                UNIQUE(document_id, lovdata_url)
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
             )
             """
+        )
+        cur.execute(
+            "ALTER TABLE legal_articles "
+            "DROP CONSTRAINT IF EXISTS legal_articles_document_id_lovdata_url_key"
         )
         cur.execute(
             """
@@ -167,8 +171,8 @@ def upsert_documents(conn: psycopg.Connection, documents: Iterable[ParsedDocumen
                     legal_area, date_in_force, last_change_in_force, last_changed_by, metadata
                 )
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
-                ON CONFLICT (dok_id) DO UPDATE SET
-                    source_file = EXCLUDED.source_file,
+                ON CONFLICT (source_file) DO UPDATE SET
+                    dok_id = EXCLUDED.dok_id,
                     ref_id = EXCLUDED.ref_id,
                     title = EXCLUDED.title,
                     short_title = EXCLUDED.short_title,
@@ -206,9 +210,13 @@ def upsert_documents(conn: psycopg.Connection, documents: Iterable[ParsedDocumen
                     """
                     INSERT INTO legal_articles (
                         document_id, source_file, lovdata_url, paragraph_name, article_dom_id,
-                        heading, heading_path, plain_text, amendment_notes, html
+                        heading, heading_path, plain_text, amendment_notes, html,
+                        search_text, search_vector
                     )
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    VALUES (
+                        %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
+                        %s, to_tsvector('norwegian', %s)
+                    )
                     RETURNING id
                     """,
                     (
@@ -222,6 +230,8 @@ def upsert_documents(conn: psycopg.Connection, documents: Iterable[ParsedDocumen
                         article.plain_text,
                         article.amendment_notes,
                         article.html,
+                        _article_search_text(doc, article),
+                        _article_search_text(doc, article),
                     ),
                 )
                 article_id = cur.fetchone()["id"]
@@ -246,3 +256,19 @@ def classify_href(href: str) -> str:
     if href.startswith("#"):
         return "internal"
     return "external"
+
+
+def _article_search_text(doc: ParsedDocument, article) -> str:
+    return "\n".join(
+        part
+        for part in [
+            doc.title,
+            doc.short_title,
+            doc.legal_area,
+            " > ".join(article.heading_path),
+            article.heading,
+            article.plain_text,
+            article.amendment_notes,
+        ]
+        if part
+    )

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 
 import psycopg
@@ -47,19 +48,29 @@ def _exact_reference_search(conn: psycopg.Connection, query: str, limit: int) ->
 
 
 def _keyword_search(conn: psycopg.Connection, query: str, limit: int) -> list[dict]:
+    ts_query = _keyword_tsquery(query)
+    domain_boost, topic_boost = _keyword_boosts(query)
     with conn.cursor() as cur:
         cur.execute(
             """
             SELECT la.*, d.title AS document_title, d.short_title, d.dok_id,
-                   ts_rank_cd(la.search_vector, websearch_to_tsquery('norwegian', %s)) AS _score
+                   ts_rank_cd(la.search_vector, to_tsquery('norwegian', %s))
+                   + CASE
+                       WHEN lower(d.title || ' ' || d.short_title) LIKE %s THEN 8
+                       ELSE 0
+                     END
+                   + CASE
+                       WHEN lower(la.heading || ' ' || la.plain_text) LIKE %s THEN 4
+                       ELSE 0
+                     END AS _score
             FROM legal_articles la
             JOIN documents d ON d.id = la.document_id
-            WHERE la.search_vector @@ websearch_to_tsquery('norwegian', %s)
-               OR lower(d.title || ' ' || d.short_title || ' ' || la.heading) LIKE lower(%s)
+            WHERE la.search_vector @@ to_tsquery('norwegian', %s)
+               OR lower(d.title || ' ' || d.short_title || ' ' || la.heading || ' ' || la.plain_text) LIKE lower(%s)
             ORDER BY _score DESC NULLS LAST, la.id
             LIMIT %s
             """,
-            (query, query, f"%{query}%", limit),
+            (ts_query, domain_boost, topic_boost, ts_query, f"%{query}%", limit),
         )
         return [dict(row, _reason="keyword") for row in cur.fetchall()]
 
@@ -124,3 +135,44 @@ def _row_to_result(row: dict) -> SearchResult:
         rank=float(row.get("_score") or 0),
         match_reason="+".join(sorted(reasons)),
     )
+
+
+def _expand_query(query: str) -> str:
+    additions: list[str] = []
+    lowered = query.lower()
+    expansions = {
+        "sjef": "arbeidsgiver virksomhet",
+        "si meg opp": "oppsigelse oppsigelsesvern arbeidsforhold",
+        "oppsagt": "oppsigelse oppsigelsesvern arbeidsforhold",
+        "sparken": "oppsigelse avskjed arbeidsforhold",
+        "syk": "sykdom sykmeldt arbeidsufør",
+        "pasient": "pasient bruker helsehjelp rett",
+    }
+    for needle, extra in expansions.items():
+        if needle in lowered:
+            additions.append(extra)
+    return " ".join([query, *additions])
+
+
+def _keyword_tsquery(query: str) -> str:
+    expanded = _expand_query(query)
+    terms = re.findall(r"[0-9A-Za-zÆØÅæøå]{3,}(?:-[0-9A-Za-zÆØÅæøå]{1,})?", expanded)
+    stopwords = {"kan", "når", "jeg", "meg", "har", "hvilke", "rettigheter"}
+    unique_terms = []
+    for term in terms:
+        normalized = term.lower()
+        if normalized in stopwords or normalized in unique_terms:
+            continue
+        unique_terms.append(normalized)
+    if not unique_terms:
+        return "lov"
+    return " | ".join(unique_terms)
+
+
+def _keyword_boosts(query: str) -> tuple[str, str]:
+    lowered = query.lower()
+    if any(term in lowered for term in ["sjef", "oppsagt", "oppsig", "sparken", "syk"]):
+        return "%arbeidsmiljø%", "%oppsig%"
+    if "pasient" in lowered:
+        return "%pasient%", "%rett%"
+    return "%__lovlykt_no_boost__%", "%__lovlykt_no_boost__%"

@@ -30,9 +30,9 @@ def create_app() -> FastAPI:
                 init_db(conn)
                 results = search(conn, q, limit=8)
         return templates.TemplateResponse(
+            request,
             "index.html",
             {
-                "request": request,
                 "q": q,
                 "results": results,
                 "answer": None,
@@ -66,9 +66,9 @@ def create_app() -> FastAPI:
             if llm:
                 answer = llm.answer(question, results)
         return templates.TemplateResponse(
+            request,
             "index.html",
             {
-                "request": request,
                 "q": question,
                 "results": results,
                 "answer": answer,
@@ -101,13 +101,14 @@ def create_app() -> FastAPI:
                 )
                 links = cur.fetchall()
         return templates.TemplateResponse(
+            request,
             "article.html",
             {"request": request, "article": article, "links": links},
         )
 
     @app.get("/architecture", response_class=HTMLResponse)
     def architecture(request: Request) -> HTMLResponse:
-        return templates.TemplateResponse("architecture.html", {"request": request})
+        return templates.TemplateResponse(request, "architecture.html")
 
     return app
 
