@@ -1,0 +1,39 @@
+[project]
+name = "lovlykt"
+version = "0.1.0"
+description = "A local PoC for Norwegian legal AI retrieval over Lovdata's public law dataset."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "beautifulsoup4>=4.12.3",
+    "fastapi>=0.115.0",
+    "jinja2>=3.1.4",
+    "openai>=1.58.0",
+    "pgvector>=0.3.6",
+    "psycopg[binary]>=3.2.3",
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.7.0",
+    "python-dotenv>=1.0.1",
+    "typer>=0.15.1",
+    "uvicorn[standard]>=0.34.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.4",
+    "ruff>=0.8.4",
+]
+
+[project.scripts]
+lovlykt = "lovlykt.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,162 @@
+:root {
+  color-scheme: light;
+  --ink: #17202a;
+  --muted: #5b6775;
+  --line: #d8dee6;
+  --paper: #f7f8fa;
+  --accent: #0f766e;
+  --accent-dark: #0b5f59;
+  --warn: #8a4b00;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.5;
+}
+
+.topbar {
+  align-items: center;
+  background: #ffffff;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  padding: 14px 24px;
+}
+
+.brand {
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+nav {
+  display: flex;
+  gap: 18px;
+}
+
+nav a,
+.detail a {
+  color: var(--accent-dark);
+  text-decoration: none;
+}
+
+.page {
+  margin: 0 auto;
+  max-width: 1040px;
+  padding: 32px 20px 64px;
+}
+
+.intro h1 {
+  font-size: 44px;
+  letter-spacing: 0;
+  line-height: 1.1;
+  margin: 0 0 10px;
+}
+
+.notice {
+  color: var(--warn);
+  font-weight: 700;
+}
+
+.workbench {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  margin: 28px 0;
+}
+
+.search-form,
+.answer,
+.result,
+.detail,
+.notes {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 18px;
+}
+
+label {
+  display: block;
+  font-weight: 750;
+  margin-bottom: 10px;
+}
+
+.input-row {
+  display: flex;
+  gap: 8px;
+}
+
+input {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  flex: 1;
+  font: inherit;
+  min-width: 0;
+  padding: 10px 12px;
+}
+
+button {
+  background: var(--accent);
+  border: 0;
+  border-radius: 6px;
+  color: #ffffff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 750;
+  padding: 10px 14px;
+}
+
+button:hover {
+  background: var(--accent-dark);
+}
+
+.results {
+  display: grid;
+  gap: 14px;
+}
+
+.result h3,
+.result h4 {
+  margin: 8px 0;
+}
+
+.result h3 a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.result-meta {
+  color: var(--muted);
+  display: flex;
+  font-size: 13px;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.citation {
+  color: var(--accent-dark);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 14px;
+}
+
+.error {
+  background: #fff8eb;
+  border: 1px solid #f2cf95;
+  border-radius: 8px;
+  color: var(--warn);
+  padding: 12px 14px;
+}
+
+dt {
+  font-weight: 800;
+  margin-top: 12px;
+}

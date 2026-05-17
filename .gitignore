@@ -1,0 +1,18 @@
+.DS_Store
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.pyc
+
+# Lovdata packages and extracted/generated data stay local.
+data/raw/*
+data/extracted/
+data/postgres/
+!data/raw/.gitkeep
+
+# Build artifacts
+dist/
+build/
+*.egg-info/

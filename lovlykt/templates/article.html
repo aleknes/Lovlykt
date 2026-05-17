@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ article.heading }} | Lovlykt{% endblock %}
+{% block content %}
+<article class="detail">
+  <p><a href="/">Tilbake</a></p>
+  <h1>{{ article.document_title }}</h1>
+  <p class="citation">{{ article.lovdata_url }}</p>
+  <h2>{{ article.heading }}</h2>
+  <p>{{ article.plain_text }}</p>
+  {% if article.amendment_notes %}
+  <h3>Endringsnotat</h3>
+  <p>{{ article.amendment_notes }}</p>
+  {% endif %}
+  {% if links %}
+  <h3>Lenker</h3>
+  <ul>
+    {% for link in links[:30] %}
+    <li>{{ link.target_type }}: {{ link.label }} <code>{{ link.href }}</code></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</article>
+{% endblock %}

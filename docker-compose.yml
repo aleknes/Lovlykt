@@ -1,0 +1,17 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: lovlykt-postgres
+    environment:
+      POSTGRES_DB: lovlykt
+      POSTGRES_USER: lovlykt
+      POSTGRES_PASSWORD: lovlykt
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lovlykt -d lovlykt"]
+      interval: 5s
+      timeout: 5s
+      retries: 10

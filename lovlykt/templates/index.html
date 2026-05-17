@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="intro">
+  <h1>Lovlykt</h1>
+  <p>Utforsk norske lover med søk, RAG++ lite og tydelige kildehenvisninger.</p>
+  <p class="notice">Dette er juridisk informasjon, ikke juridisk rådgivning.</p>
+</section>
+
+<section class="workbench">
+  <form class="search-form" method="get" action="/">
+    <label for="q">Søk i lovene</label>
+    <div class="input-row">
+      <input id="q" name="q" value="{{ q }}" placeholder="arbeidsmiljøloven § 15-7">
+      <button type="submit">Søk</button>
+    </div>
+  </form>
+
+  <form class="search-form" method="post" action="/ask">
+    <label for="question">Spør med AI-forklaring</label>
+    <div class="input-row">
+      <input id="question" name="question" value="{{ q }}" placeholder="Kan sjefen si meg opp når jeg er syk?">
+      <button type="submit">Spør</button>
+    </div>
+  </form>
+</section>
+
+{% if error %}
+<p class="error">{{ error }}</p>
+{% endif %}
+
+{% if answer %}
+<section class="answer">
+  <h2>Foreløpig forklaring</h2>
+  <p>{{ answer | replace("\n", "<br>") | safe }}</p>
+</section>
+{% endif %}
+
+{% if results %}
+<section class="results">
+  <h2>Treff</h2>
+  {% for result in results %}
+  <article class="result">
+    <div class="result-meta">
+      <span>{{ result.match_reason }}</span>
+      <span>{{ "%.2f"|format(result.rank) }}</span>
+    </div>
+    <h3><a href="/articles/{{ result.article_id }}">{{ result.document_title }}</a></h3>
+    <p class="citation">{{ result.lovdata_url }}</p>
+    <h4>{{ result.heading }}</h4>
+    <p>{{ result.snippet }}</p>
+  </article>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}
