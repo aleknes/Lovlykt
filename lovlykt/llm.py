@@ -13,11 +13,12 @@ class LLMUnavailable(RuntimeError):
 
 
 class LLMClient:
-    def __init__(self, settings: Settings):
-        if not settings.openai_api_key:
+    def __init__(self, settings: Settings, api_key: str | None = None):
+        resolved_api_key = (api_key or settings.openai_api_key or "").strip()
+        if not resolved_api_key:
             raise LLMUnavailable("OPENAI_API_KEY is not configured.")
         self.settings = settings
-        self.client = OpenAI(api_key=settings.openai_api_key)
+        self.client = OpenAI(api_key=resolved_api_key)
 
     def embed(self, texts: Sequence[str]) -> list[list[float]]:
         if not texts:

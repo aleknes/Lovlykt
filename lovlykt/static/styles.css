@@ -90,6 +90,18 @@ label {
   margin-bottom: 10px;
 }
 
+.sub-label {
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 14px;
+}
+
+.help-text {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+
 .input-row {
   display: flex;
   gap: 8px;

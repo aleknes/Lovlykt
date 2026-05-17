@@ -21,6 +21,16 @@
       <input id="question" name="question" value="{{ q }}" placeholder="Kan sjefen si meg opp når jeg er syk?">
       <button type="submit">Spør</button>
     </div>
+    <label class="sub-label" for="openai_api_key">OpenAI API-nøkkel</label>
+    <input
+      id="openai_api_key"
+      name="openai_api_key"
+      type="password"
+      autocomplete="off"
+      spellcheck="false"
+      placeholder="Valgfritt hvis OPENAI_API_KEY er satt i .env"
+    >
+    <p class="help-text">Nøkkelen brukes bare for dette lokale spørsmålet og lagres ikke av Lovlykt.</p>
   </form>
 </section>
 

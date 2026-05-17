@@ -87,6 +87,31 @@ uv run pytest               # tests
 
 `OPENAI_API_KEY` is required only for embeddings and generated answers. Search mode works without it.
 
+## Running With an OpenAI API Key
+
+Developer-friendly option:
+
+```bash
+cp .env.example .env
+# edit .env and set OPENAI_API_KEY
+uv run lovlykt serve
+```
+
+Terminal-only option:
+
+```bash
+OPENAI_API_KEY="your_key_here" uv run lovlykt serve
+```
+
+Non-technical local option:
+
+- Start Lovlykt with `uv run lovlykt serve`.
+- Open <http://localhost:8000>.
+- Paste an OpenAI API key into the password field under **Spør med AI-forklaring**.
+- The key is used for that one local request only. Lovlykt does not save it, echo it back into the page, or commit it to git.
+
+Do not paste API keys into GitHub, issues, screenshots, or committed files. If a key is accidentally shared, rotate it in the OpenAI dashboard.
+
 ## Dataset
 
 The current laws archive comes from Lovdata's public data API:

@@ -49,7 +49,11 @@ def create_app() -> FastAPI:
         return {"query": q, "results": [result.__dict__ for result in results]}
 
     @app.post("/ask", response_class=HTMLResponse)
-    def ask(request: Request, question: str = Form(...)) -> HTMLResponse:
+    def ask(
+        request: Request,
+        question: str = Form(...),
+        openai_api_key: str = Form(""),
+    ) -> HTMLResponse:
         settings = get_settings()
         with connect(settings.database_url) as conn:
             init_db(conn)
@@ -57,11 +61,14 @@ def create_app() -> FastAPI:
             answer = None
             error = None
             try:
-                llm = LLMClient(settings)
+                llm = LLMClient(settings, api_key=openai_api_key)
                 embedding = llm.embed([question])[0]
             except LLMUnavailable:
                 llm = None
-                error = "OPENAI_API_KEY mangler. Viser søketreff uten AI-svar."
+                error = (
+                    "OpenAI API-nøkkel mangler. Lim inn en nøkkel for dette spørsmålet, "
+                    "eller sett OPENAI_API_KEY i .env. Viser søketreff uten AI-svar."
+                )
             results = search(conn, question, embedding=embedding, limit=8)
             if llm:
                 answer = llm.answer(question, results)
