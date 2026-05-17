@@ -15,34 +15,60 @@
     </div>
   </form>
 
-  <form class="search-form" method="post" action="/ask">
-    <label for="question">Spør med AI-forklaring</label>
-    <div class="input-row">
-      <input id="question" name="question" value="{{ q }}" placeholder="Kan sjefen si meg opp når jeg er syk?">
-      <button type="submit">Spør</button>
+  <form class="search-form chat-form" method="post" action="/ask">
+    <div class="form-heading">
+      <label for="question">Spør med AI-forklaring</label>
+      {% if chat_history %}
+      <a href="/">Ny samtale</a>
+      {% endif %}
     </div>
-    <label class="sub-label" for="openai_api_key">OpenAI API-nøkkel</label>
-    <input
-      id="openai_api_key"
-      name="openai_api_key"
-      type="password"
-      autocomplete="off"
-      spellcheck="false"
-      placeholder="Valgfritt hvis OPENAI_API_KEY er satt i .env"
-    >
+    {% if chat_history %}
+    <section class="chat-thread" aria-label="Samtale">
+      {% for message in chat_history %}
+      <article class="chat-message chat-message-{{ message.role }}">
+        <span>{{ "Du" if message.role == "user" else "Lovlykt" }}</span>
+        <p>{{ message.content }}</p>
+      </article>
+      {% endfor %}
+    </section>
+    {% endif %}
+    <input type="hidden" name="chat_history" value='{{ chat_history_json | e }}'>
+    <div class="input-row chat-input-row">
+      <textarea
+        id="question"
+        name="question"
+        placeholder="{{ 'Still et oppfølgingsspørsmål' if chat_history else 'Kan sjefen si meg opp når jeg er syk?' }}"
+        required
+      >{{ "" if chat_history else q }}</textarea>
+      <button type="submit">{{ "Send" if chat_history else "Spør" }}</button>
+    </div>
+    <div class="settings-grid">
+      <div>
+        <label class="sub-label" for="answer_model">OpenAI-modell</label>
+        <select id="answer_model" name="answer_model">
+          {% for model in answer_models %}
+          <option value="{{ model }}" {% if model == selected_answer_model %}selected{% endif %}>{{ model }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="sub-label" for="openai_api_key">OpenAI API-nøkkel</label>
+        <input
+          id="openai_api_key"
+          name="openai_api_key"
+          type="password"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Valgfritt hvis OPENAI_API_KEY er satt i .env"
+        >
+      </div>
+    </div>
     <p class="help-text">Nøkkelen brukes bare for dette lokale spørsmålet og lagres ikke av Lovlykt.</p>
   </form>
 </section>
 
 {% if error %}
 <p class="error">{{ error }}</p>
-{% endif %}
-
-{% if answer %}
-<section class="answer">
-  <h2>Foreløpig forklaring</h2>
-  <p>{{ answer | replace("\n", "<br>") | safe }}</p>
-</section>
 {% endif %}
 
 {% if results %}

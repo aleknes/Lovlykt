@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import uvicorn
@@ -8,13 +9,17 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from lovlykt.config import get_settings
+from lovlykt.config import Settings, get_settings
 from lovlykt.db import connect, init_db
-from lovlykt.llm import LLMClient, LLMUnavailable
+from lovlykt.llm import ChatMessage, LLMClient, LLMUnavailable
 from lovlykt.retrieval import search
+from lovlykt.voice import voice_capability_manifest
 
 PACKAGE_DIR = Path(__file__).parent
 templates = Jinja2Templates(directory=str(PACKAGE_DIR / "templates"))
+MAX_CHAT_MESSAGES = 10
+MAX_CHAT_MESSAGE_CHARS = 4000
+DEFAULT_ANSWER_MODELS = ("gpt-5.5", "gpt-5.4", "gpt-5.4-mini", "gpt-5.2")
 
 
 def create_app() -> FastAPI:
@@ -24,8 +29,8 @@ def create_app() -> FastAPI:
     @app.get("/", response_class=HTMLResponse)
     def home(request: Request, q: str = "") -> HTMLResponse:
         results = []
+        settings = get_settings()
         if q:
-            settings = get_settings()
             with connect(settings.database_url) as conn:
                 init_db(conn)
                 results = search(conn, q, limit=8)
@@ -36,6 +41,10 @@ def create_app() -> FastAPI:
                 "q": q,
                 "results": results,
                 "answer": None,
+                "chat_history": [],
+                "chat_history_json": "[]",
+                "answer_models": _available_answer_models(settings),
+                "selected_answer_model": _resolve_answer_model(settings, settings.openai_answer_model),
                 "error": None,
             },
         )
@@ -48,13 +57,22 @@ def create_app() -> FastAPI:
             results = search(conn, q, limit=limit)
         return {"query": q, "results": [result.__dict__ for result in results]}
 
+    @app.get("/api/voice/capabilities")
+    def api_voice_capabilities() -> dict[str, object]:
+        return voice_capability_manifest().as_dict()
+
     @app.post("/ask", response_class=HTMLResponse)
     def ask(
         request: Request,
         question: str = Form(...),
         openai_api_key: str = Form(""),
+        chat_history: str = Form(""),
+        answer_model: str = Form(""),
     ) -> HTMLResponse:
         settings = get_settings()
+        selected_answer_model = _resolve_answer_model(settings, answer_model)
+        history = _parse_chat_history(chat_history)
+        retrieval_query = _retrieval_query(history, question)
         with connect(settings.database_url) as conn:
             init_db(conn)
             embedding = None
@@ -62,16 +80,25 @@ def create_app() -> FastAPI:
             error = None
             try:
                 llm = LLMClient(settings, api_key=openai_api_key)
-                embedding = llm.embed([question])[0]
+                embedding = llm.embed([retrieval_query])[0]
             except LLMUnavailable:
                 llm = None
                 error = (
                     "OpenAI API-nøkkel mangler. Lim inn en nøkkel for dette spørsmålet, "
                     "eller sett OPENAI_API_KEY i .env. Viser søketreff uten AI-svar."
                 )
-            results = search(conn, question, embedding=embedding, limit=8)
+            results = search(conn, retrieval_query, embedding=embedding, limit=8)
             if llm:
-                answer = llm.answer(question, results)
+                answer = llm.answer(
+                    question,
+                    results,
+                    history=history,
+                    model=selected_answer_model,
+                )
+        updated_history = [*history, ChatMessage(role="user", content=question.strip())]
+        if answer:
+            updated_history.append(ChatMessage(role="assistant", content=answer))
+        updated_history = updated_history[-MAX_CHAT_MESSAGES:]
         return templates.TemplateResponse(
             request,
             "index.html",
@@ -79,6 +106,10 @@ def create_app() -> FastAPI:
                 "q": question,
                 "results": results,
                 "answer": answer,
+                "chat_history": updated_history,
+                "chat_history_json": _serialize_chat_history(updated_history),
+                "answer_models": _available_answer_models(settings),
+                "selected_answer_model": selected_answer_model,
                 "error": error,
             },
         )
@@ -115,9 +146,79 @@ def create_app() -> FastAPI:
 
     @app.get("/architecture", response_class=HTMLResponse)
     def architecture(request: Request) -> HTMLResponse:
-        return templates.TemplateResponse(request, "architecture.html")
+        return templates.TemplateResponse(
+            request,
+            "architecture.html",
+            {"voice_capabilities": voice_capability_manifest()},
+        )
+
+    @app.get("/voice", response_class=HTMLResponse)
+    def voice(request: Request) -> HTMLResponse:
+        settings = get_settings()
+        return templates.TemplateResponse(
+            request,
+            "voice.html",
+            {
+                "answer_models": _available_answer_models(settings),
+                "selected_answer_model": _resolve_answer_model(
+                    settings, settings.openai_answer_model
+                ),
+                "voice_capabilities": voice_capability_manifest(),
+            },
+        )
 
     return app
+
+
+def _parse_chat_history(raw_history: str) -> list[ChatMessage]:
+    if not raw_history:
+        return []
+    try:
+        decoded = json.loads(raw_history)
+    except json.JSONDecodeError:
+        return []
+    if not isinstance(decoded, list):
+        return []
+
+    messages: list[ChatMessage] = []
+    for item in decoded:
+        if not isinstance(item, dict):
+            continue
+        role = item.get("role")
+        content = item.get("content")
+        if role not in {"user", "assistant"} or not isinstance(content, str):
+            continue
+        cleaned = content.strip()[:MAX_CHAT_MESSAGE_CHARS]
+        if cleaned:
+            messages.append(ChatMessage(role=role, content=cleaned))
+    return messages[-MAX_CHAT_MESSAGES:]
+
+
+def _retrieval_query(history: list[ChatMessage], question: str) -> str:
+    recent_user_messages = [
+        message.content for message in history if message.role == "user"
+    ][-3:]
+    return "\n".join([*recent_user_messages, question])
+
+
+def _serialize_chat_history(history: list[ChatMessage]) -> str:
+    return json.dumps([message.__dict__ for message in history], ensure_ascii=False)
+
+
+def _available_answer_models(settings: Settings) -> tuple[str, ...]:
+    configured = settings.openai_answer_model.strip()
+    models = list(DEFAULT_ANSWER_MODELS)
+    if configured and configured not in models:
+        models.insert(0, configured)
+    return tuple(models)
+
+
+def _resolve_answer_model(settings: Settings, requested_model: str) -> str:
+    requested_model = requested_model.strip()
+    if requested_model in _available_answer_models(settings):
+        return requested_model
+    configured = settings.openai_answer_model.strip()
+    return configured or _available_answer_models(settings)[0]
 
 
 def run_server(host: str, port: int) -> None:

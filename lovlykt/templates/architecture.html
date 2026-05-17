@@ -16,6 +16,25 @@
     <dd>Hybrid søk, referansedeteksjon, metadata, enkel fusing, citations og oppfølgingsspørsmål.</dd>
     <dt>Tool/MCP</dt>
     <dd>Senere lag som gjør Lovlykt-søk tilgjengelig for andre AI-verktøy.</dd>
+    <dt>Voice/realtime</dt>
+    <dd>Tale er et transport- og samtalelag rundt samme juridiske answer boundary, ikke en egen retrieval-kjerne.</dd>
   </dl>
+</section>
+
+<section class="notes">
+  <h2>Påminnelse for taleanrop</h2>
+  <dl>
+    <dt>Kontrakt</dt>
+    <dd>{{ voice_capabilities.contract_version }}</dd>
+    <dt>Nåværende PoC</dt>
+    <dd>{{ voice_capabilities.current_transport }}</dd>
+    <dt>Fremtidig adapter</dt>
+    <dd>{{ voice_capabilities.future_transport }}</dd>
+  </dl>
+  <ul class="architecture-list">
+    {% for note in voice_capabilities.architecture_notes %}
+    <li>{{ note }}</li>
+    {% endfor %}
+  </ul>
 </section>
 {% endblock %}

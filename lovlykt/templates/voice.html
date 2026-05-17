@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="intro">
+  <h1>Tale-PoC</h1>
+  <p>Et lite lokalt bevis på at Lovlykt kan ta imot muntlige spørsmål uten å endre retrieval-kjernen.</p>
+  <p class="notice">Dette er juridisk informasjon, ikke juridisk rådgivning.</p>
+</section>
+
+<section class="voice-layout">
+  <form class="search-form voice-console" method="post" action="/ask">
+    <div class="form-heading">
+      <label for="voice_question">Spør med tale</label>
+      <span class="status-pill" data-voice-status>Inaktiv</span>
+    </div>
+    <div class="voice-controls" aria-label="Talekontroller">
+      <button type="button" data-voice-start>Start</button>
+      <button type="button" data-voice-stop disabled>Stopp</button>
+      <button type="button" data-voice-read disabled>Les opp</button>
+    </div>
+    <textarea
+      id="voice_question"
+      name="question"
+      placeholder="Si eller skriv et juridisk spørsmål"
+      required
+      data-voice-transcript
+    ></textarea>
+    <input type="hidden" name="chat_history" value="[]">
+    <div class="settings-grid">
+      <div>
+        <label class="sub-label" for="answer_model">OpenAI-modell</label>
+        <select id="answer_model" name="answer_model">
+          {% for model in answer_models %}
+          <option value="{{ model }}" {% if model == selected_answer_model %}selected{% endif %}>{{ model }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="sub-label" for="openai_api_key">OpenAI API-nøkkel</label>
+        <input
+          id="openai_api_key"
+          name="openai_api_key"
+          type="password"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Valgfritt hvis OPENAI_API_KEY er satt i .env"
+        >
+      </div>
+    </div>
+    <p class="help-text">Nøkkelen brukes bare for dette lokale spørsmålet og lagres ikke av Lovlykt.</p>
+    <button type="submit">Send til Lovlykt</button>
+  </form>
+
+  <aside class="notes voice-notes" aria-label="Arkitekturpåminnelse">
+    <h2>Fremtidig realtime</h2>
+    <dl>
+      <dt>Status</dt>
+      <dd>{{ voice_capabilities.status }}</dd>
+      <dt>Nå</dt>
+      <dd>{{ voice_capabilities.current_transport }}</dd>
+      <dt>Senere</dt>
+      <dd>{{ voice_capabilities.future_transport }}</dd>
+    </dl>
+  </aside>
+</section>
+
+<script src="{{ url_for('static', path='/voice.js') }}" defer></script>
+{% endblock %}
