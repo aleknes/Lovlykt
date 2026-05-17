@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="intro">
+  <h1>Læringsmål</h1>
+  <p>{{ tracker.goal }}</p>
+  <p class="standard-note">{{ tracker.standard_note }}</p>
+</section>
+
+<section class="learning-tracker" aria-label="Læringstracker">
+  <h2>Tracker</h2>
+  <div class="learning-grid">
+    {% for item in tracker.items %}
+    <article class="learning-item">
+      <div class="learning-item-heading">
+        <h3>{{ item.topic }}</h3>
+        <span class="learning-status learning-status-{{ item.status | lower }}">{{ item.status }}</span>
+      </div>
+      <dl>
+        <dt>Bevis i prosjektet</dt>
+        <dd>{{ item.evidence }}</dd>
+        <dt>Neste læringssteg</dt>
+        <dd>{{ item.next_step }}</dd>
+      </dl>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

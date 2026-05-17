@@ -30,3 +30,14 @@ def test_voice_page_renders_poc_console():
     assert response.status_code == 200
     assert "Tale-PoC" in response.text
     assert "data-voice-transcript" in response.text
+
+
+def test_learning_page_renders_tracker():
+    client = TestClient(create_app())
+
+    response = client.get("/learning")
+
+    assert response.status_code == 200
+    assert "Læringsmål" in response.text
+    assert "Basic LLM usage" in response.text
+    assert "Realtime interactions" in response.text

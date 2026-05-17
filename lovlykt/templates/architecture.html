@@ -2,21 +2,23 @@
 {% block content %}
 <section class="intro">
   <h1>Arkitektur-notater</h1>
-  <p>Lovlykt er laget for å lære hvordan juridisk retrieval faktisk oppfører seg.</p>
+  <p>Lovlykt er laget for å lære hvordan juridisk retrieval og grounded generation faktisk oppfører seg.</p>
 </section>
 
 <section class="notes">
   <h2>Variantene vi sammenligner</h2>
   <dl>
-    <dt>Plain RAG</dt>
-    <dd>Vector-only søk. Enkelt, men svakt for eksakte paragrafhenvisninger.</dd>
+    <dt>Vector-only retrieval</dt>
+    <dd>Semantisk søk med embeddings. Enkelt, men ofte svakt for eksakte paragrafhenvisninger.</dd>
     <dt>Hybrid RAG</dt>
-    <dd>Kombinerer fulltekstsøk og embeddings. Bedre førstevalg for juridisk tekst.</dd>
-    <dt>RAG++ lite</dt>
-    <dd>Hybrid søk, referansedeteksjon, metadata, enkel fusing, citations og oppfølgingsspørsmål.</dd>
-    <dt>Tool/MCP</dt>
-    <dd>Senere lag som gjør Lovlykt-søk tilgjengelig for andre AI-verktøy.</dd>
-    <dt>Voice/realtime</dt>
+    <dd>Kombinerer fulltekst/keyword-søk og vektorsøk før modellen genererer et kildebasert svar.</dd>
+    <dt>Classic two-step RAG</dt>
+    <dd>Appen henter kilder først, setter dem inn i prompten og ber modellen svare innenfor de kildene.</dd>
+    <dt>Lightweight agentic retrieval</dt>
+    <dd>Referansedeteksjon, metadata, samtalekontekst, scorefletting, citations og oppfølgingsspørsmål uten at en agent planlegger egne tool-kall ennå.</dd>
+    <dt>Tool calling / MCP</dt>
+    <dd>Senere lag som gjør Lovlykt-søk tilgjengelig som eksplisitte verktøy for modeller, agenter og MCP-klienter.</dd>
+    <dt>Realtime voice transport</dt>
     <dd>Tale er et transport- og samtalelag rundt samme juridiske answer boundary, ikke en egen retrieval-kjerne.</dd>
   </dl>
 </section>

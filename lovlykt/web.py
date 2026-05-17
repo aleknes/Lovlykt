@@ -11,6 +11,7 @@ from fastapi.templating import Jinja2Templates
 
 from lovlykt.config import Settings, get_settings
 from lovlykt.db import connect, init_db
+from lovlykt.learning import learning_tracker
 from lovlykt.llm import ChatMessage, LLMClient, LLMUnavailable
 from lovlykt.retrieval import search
 from lovlykt.voice import voice_capability_manifest
@@ -150,6 +151,14 @@ def create_app() -> FastAPI:
             request,
             "architecture.html",
             {"voice_capabilities": voice_capability_manifest()},
+        )
+
+    @app.get("/learning", response_class=HTMLResponse)
+    def learning(request: Request) -> HTMLResponse:
+        return templates.TemplateResponse(
+            request,
+            "learning.html",
+            {"tracker": learning_tracker()},
         )
 
     @app.get("/voice", response_class=HTMLResponse)

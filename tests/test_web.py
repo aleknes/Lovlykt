@@ -1,8 +1,14 @@
 import json
 
-from lovlykt.llm import ChatMessage
 from lovlykt.config import Settings
-from lovlykt.web import _available_answer_models, _parse_chat_history, _resolve_answer_model, _retrieval_query
+from lovlykt.learning import learning_tracker
+from lovlykt.llm import ChatMessage
+from lovlykt.web import (
+    _available_answer_models,
+    _parse_chat_history,
+    _resolve_answer_model,
+    _retrieval_query,
+)
 
 
 def test_parse_chat_history_keeps_valid_recent_messages():
@@ -51,3 +57,14 @@ def test_resolve_answer_model_rejects_unknown_request():
     model = _resolve_answer_model(settings, "not-a-listed-model")
 
     assert model == "gpt-5.4-mini"
+
+
+def test_learning_tracker_covers_core_llm_rag_topics():
+    tracker = learning_tracker()
+    topics = {item.topic: item.status for item in tracker.items}
+
+    assert topics["Basic LLM usage"] == "Check"
+    assert topics["Embeddings"] == "Check"
+    assert topics["Tool calling"] == "Partial"
+    assert topics["Realtime interactions"] == "Partial"
+    assert topics["MCP interface"] == "Planned"

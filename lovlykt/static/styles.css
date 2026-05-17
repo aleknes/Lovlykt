@@ -66,6 +66,11 @@ nav a,
   font-weight: 700;
 }
 
+.standard-note {
+  color: var(--muted);
+  max-width: 760px;
+}
+
 .workbench {
   display: grid;
   gap: 16px;
@@ -279,6 +284,68 @@ button:hover {
 
 .architecture-list li + li {
   margin-top: 8px;
+}
+
+.learning-tracker {
+  margin-top: 28px;
+}
+
+.learning-tracker h2 {
+  margin: 0 0 14px;
+}
+
+.learning-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+
+.learning-item {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.learning-item-heading {
+  align-items: start;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.learning-item h3 {
+  font-size: 18px;
+  line-height: 1.25;
+  margin: 0;
+}
+
+.learning-item dd {
+  color: var(--muted);
+  margin: 4px 0 0;
+}
+
+.learning-status {
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 9px;
+  white-space: nowrap;
+}
+
+.learning-status-check {
+  background: #e8f6ee;
+  color: #11643a;
+}
+
+.learning-status-partial {
+  background: #fff4d6;
+  color: #7a4a00;
+}
+
+.learning-status-planned {
+  background: #edf1f7;
+  color: #42526b;
 }
 
 .results {
